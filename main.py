@@ -1,6 +1,7 @@
 import sys
 import time
 import threading
+import random
 import pyperclip
 import pyautogui
 import keyboard
@@ -9,10 +10,44 @@ from PyQt5.QtWidgets import (
     QApplication, QWidget, QLabel, QPushButton,
     QVBoxLayout, QTextEdit, QHBoxLayout
 )
-from PyQt5.QtCore import Qt, QMimeData
+from PyQt5.QtCore import Qt, QMimeData, QTimer
 from PyQt5.QtGui import QFont, QDrag
 
 lines = []
+
+# ================= STARTUP NOTIFICATION =================
+class ControlNotification(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        self.setStyleSheet("""
+            background-color: rgba(0,0,0,200);
+            color: white;
+            border-radius: 12px;
+            padding: 12px;
+        """)
+
+        layout = QVBoxLayout(self)
+
+        label = QLabel(
+            "Controls:\n"
+            "F2 → Human Typing\n"
+            "F8 → Instant Paste\n"
+            "→ Next Line | ← Previous Line"
+        )
+        label.setFont(QFont("Arial", 12))
+        layout.addWidget(label)
+
+        self.adjustSize()
+        self.move_top_right()
+
+        # Auto close after 4 seconds
+        QTimer.singleShot(4000, self.close)
+        self.show()
+
+    def move_top_right(self):
+        screen = QApplication.primaryScreen().geometry()
+        self.move(screen.width() - self.width() - 20, 20)
 
 # ================= STARTUP INPUT WINDOW =================
 class TextInputWindow(QWidget):
@@ -25,7 +60,9 @@ class TextInputWindow(QWidget):
         layout = QVBoxLayout(self)
 
         self.editor = QTextEdit()
-        self.editor.setPlaceholderText("Paste your Agentic AI lines here...\nEach line = one step")
+        self.editor.setPlaceholderText(
+            "Paste your Agentic AI lines here...\nEach line = one step"
+        )
 
         submit = QPushButton("Submit & Start")
         submit.clicked.connect(self.save_and_start)
@@ -58,9 +95,8 @@ class DraggableLabel(QLabel):
             drag.setMimeData(mime)
             drag.exec_(Qt.CopyAction)
 
-            # Force paste anywhere
             pyperclip.copy(lines[self.overlay.index])
-            time.sleep(0.05)
+            time.sleep(0.03)
             pyautogui.hotkey("ctrl", "v")
             self.overlay.move_next()
 
@@ -77,7 +113,6 @@ class Overlay(QWidget):
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(40, 30, 40, 20)
 
-        # ---- Top bar ----
         top_bar = QHBoxLayout()
         top_bar.addStretch()
 
@@ -89,7 +124,6 @@ class Overlay(QWidget):
         top_bar.addWidget(self.min_btn)
         main_layout.addLayout(top_bar)
 
-        # ---- Green text ----
         self.label = DraggableLabel(self)
         self.label.setWordWrap(True)
         self.label.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
@@ -110,6 +144,9 @@ class Overlay(QWidget):
         self.move_to_second_screen()
         self.update_text()
         self.show()
+
+        # Show control notification
+        self.notification = ControlNotification()
 
     def move_to_second_screen(self):
         screens = QApplication.screens()
@@ -147,11 +184,25 @@ class Overlay(QWidget):
 
 overlay = None
 
-# ================= GLOBAL HOTKEYS =================
+# ================= ACTIONS =================
 def paste_and_next():
     pyperclip.copy(lines[overlay.index])
-    time.sleep(0.05)
+    time.sleep(0.03)
     pyautogui.hotkey("ctrl", "v")
+    overlay.move_next()
+
+def type_like_human_and_next():
+    text = lines[overlay.index]
+
+    for char in text:
+        pyautogui.write(char)
+        if char in ['.', ',', '!', '?']:
+            time.sleep(random.uniform(0.05, 0.12))
+        elif char == ' ':
+            time.sleep(random.uniform(0.01, 0.03))
+        else:
+            time.sleep(random.uniform(0.005, 0.02))
+
     overlay.move_next()
 
 def next_line():
@@ -162,6 +213,7 @@ def prev_line():
 
 def hotkey_listener():
     keyboard.add_hotkey("F8", paste_and_next)
+    keyboard.add_hotkey("F2", type_like_human_and_next)
     keyboard.add_hotkey("right", next_line)
     keyboard.add_hotkey("left", prev_line)
     keyboard.wait()

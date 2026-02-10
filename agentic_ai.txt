@@ -1,83 +1,230 @@
-Slide 1 — Title
-Building My Own Agentic AI Presentation Assistant
-Your Name
-Project Demo
-AI + Automation Concept
+import sys
+import time
+import threading
+import random
+import pyperclip
+import pyautogui
+import keyboard
 
-Slide 2 — My Goal
-Improve my teaching and content creation workflow
-Reduce manual copy-paste during presentations
-Create a smart assistant that helps me present smoothly
-Apply Agentic AI concepts in a practical project
+from PyQt5.QtWidgets import (
+    QApplication, QWidget, QLabel, QPushButton,
+    QVBoxLayout, QTextEdit, QHBoxLayout
+)
+from PyQt5.QtCore import Qt, QMimeData, QTimer
+from PyQt5.QtGui import QFont, QDrag
 
-Slide 3 — The Problem
-Switching between windows interrupts presentation flow
-Manual copying of each line wastes time
-Difficult to manage scripts while recording videos
-Presenter focus gets disturbed
+lines = []
 
-Slide 4 — What I Wanted to Achieve
-Show content on second screen
-Automatically paste text anywhere
-Move through script quickly
-Reduce human effort during presentation
-Create a semi-autonomous assistant
+# ================= STARTUP NOTIFICATION =================
+class ControlNotification(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        self.setStyleSheet("""
+            background-color: rgba(0,0,0,200);
+            color: white;
+            border-radius: 12px;
+            padding: 12px;
+        """)
 
-Slide 5 — My Solution
-Built a Python-based overlay teleprompter
-Green text display for visibility
-Hotkeys for automation
-Drag and drop support
-Multi-line input system
+        layout = QVBoxLayout(self)
 
-Slide 6 — How This Relates to Agentic AI
-System observes user input (keyboard)
-Makes decision (next line selection)
-Performs action (paste / move forward)
-Works toward completing presentation goal
+        label = QLabel(
+            "Controls:\n"
+            "F7 → Human Typing\n"
+            "F8 → Instant Paste\n"
+            "→ Next Line | ← Previous Line"
+        )
+        label.setFont(QFont("Arial", 12))
+        layout.addWidget(label)
 
-Slide 7 — Key Features of My Tool
-Overlay teleprompter
-Auto paste using F8
-Arrow navigation
-Drag-and-drop text insertion
-Minimize / maximize control
-Second monitor support
+        self.adjustSize()
+        self.move_top_right()
 
-Slide 8 — Technologies Used
-Python
-PyQt5
-PyAutoGUI
-Pyperclip
-Keyboard library
+        # Auto close after 4 seconds
+        QTimer.singleShot(4000, self.close)
+        self.show()
 
-Slide 9 — Demo Workflow
-Paste script into startup window
-Overlay appears
-Use hotkeys to paste content
-Automatically move through presentation
+    def move_top_right(self):
+        screen = QApplication.primaryScreen().geometry()
+        self.move(screen.width() - self.width() - 20, 20)
 
-Slide 10 — Benefits
-Saves time
-Improves presentation flow
-Reduces distractions
-Increases productivity
+# ================= STARTUP INPUT WINDOW =================
+class TextInputWindow(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Paste Content")
+        self.setFixedSize(520, 420)
+        self.setWindowFlags(Qt.WindowStaysOnTopHint)
 
-Slide 11 — Real-World Applications
-Teaching
-YouTube recording
-Live presentations
-Coding tutorials
-AI workflow automation
+        layout = QVBoxLayout(self)
 
-Slide 12 — Future Improvements
-Voice command control
-Auto scroll mode
-Next line preview
-AI summarization
-Smart task automation
+        self.editor = QTextEdit()
+        self.editor.setPlaceholderText(
+            "Paste your Agentic AI lines here...\nEach line = one step"
+        )
 
-Slide 13 — Conclusion
-Practical implementation of Agentic AI concept
-Demonstrates automation + decision + action
-Can evolve into a full AI assistant
+        submit = QPushButton("Submit & Start")
+        submit.clicked.connect(self.save_and_start)
+
+        layout.addWidget(self.editor)
+        layout.addWidget(submit)
+
+    def save_and_start(self):
+        global lines
+        content = self.editor.toPlainText()
+
+        with open("agentic_ai.txt", "w", encoding="utf-8") as f:
+            f.write(content)
+
+        lines = [l.strip() for l in content.split("\n") if l.strip()]
+        self.close()
+        start_overlay()
+
+# ================= DRAGGABLE LABEL =================
+class DraggableLabel(QLabel):
+    def __init__(self, overlay):
+        super().__init__(overlay)
+        self.overlay = overlay
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            drag = QDrag(self)
+            mime = QMimeData()
+            mime.setText(lines[self.overlay.index])
+            drag.setMimeData(mime)
+            drag.exec_(Qt.CopyAction)
+
+            pyperclip.copy(lines[self.overlay.index])
+            time.sleep(0.03)
+            pyautogui.hotkey("ctrl", "v")
+            self.overlay.move_next()
+
+# ================= MAIN OVERLAY =================
+class Overlay(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.index = 0
+        self.minimized = False
+
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+
+        main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(40, 30, 40, 20)
+
+        top_bar = QHBoxLayout()
+        top_bar.addStretch()
+
+        self.min_btn = QPushButton("—")
+        self.min_btn.setFixedSize(40, 24)
+        self.min_btn.clicked.connect(self.toggle_minimize)
+        self.min_btn.setStyleSheet("background:#222;color:white;border-radius:5px;")
+
+        top_bar.addWidget(self.min_btn)
+        main_layout.addLayout(top_bar)
+
+        self.label = DraggableLabel(self)
+        self.label.setWordWrap(True)
+        self.label.setAlignment(Qt.AlignTop | Qt.AlignHCenter)
+        self.label.setFont(QFont("Arial", 26, QFont.Bold))
+        self.label.setStyleSheet("""
+            QLabel {
+                color: #00ff66;
+                background-color: rgba(0,0,0,170);
+                padding: 20px 30px 30px 30px;
+                border-radius: 16px;
+            }
+        """)
+
+        main_layout.addWidget(self.label, alignment=Qt.AlignTop)
+
+        self.normal_height = 280
+        self.resize(1600, self.normal_height)
+        self.move_to_second_screen()
+        self.update_text()
+        self.show()
+
+        # Show control notification
+        self.notification = ControlNotification()
+
+    def move_to_second_screen(self):
+        screens = QApplication.screens()
+        if len(screens) > 1:
+            geo = screens[1].geometry()
+            self.move(geo.x() + 100, geo.y() + 40)
+        else:
+            self.move(100, 100)
+
+    def update_text(self):
+        if lines:
+            self.label.setText(lines[self.index])
+
+    def move_next(self):
+        if self.index < len(lines) - 1:
+            self.index += 1
+            self.update_text()
+
+    def move_prev(self):
+        if self.index > 0:
+            self.index -= 1
+            self.update_text()
+
+    def toggle_minimize(self):
+        if not self.minimized:
+            self.label.hide()
+            self.resize(420, 42)
+            self.min_btn.setText("▢")
+            self.minimized = True
+        else:
+            self.label.show()
+            self.resize(1600, self.normal_height)
+            self.min_btn.setText("—")
+            self.minimized = False
+
+overlay = None
+
+# ================= ACTIONS =================
+def paste_and_next():
+    pyperclip.copy(lines[overlay.index])
+    time.sleep(0.03)
+    pyautogui.hotkey("ctrl", "v")
+    overlay.move_next()
+
+def type_like_human_and_next():
+    text = lines[overlay.index]
+
+    for char in text:
+        pyautogui.write(char)
+        if char in ['.', ',', '!', '?']:
+            time.sleep(random.uniform(0.05, 0.12))
+        elif char == ' ':
+            time.sleep(random.uniform(0.01, 0.03))
+        else:
+            time.sleep(random.uniform(0.005, 0.02))
+
+    overlay.move_next()
+
+def next_line():
+    overlay.move_next()
+
+def prev_line():
+    overlay.move_prev()
+
+def hotkey_listener():
+    keyboard.add_hotkey("F8", paste_and_next)
+    keyboard.add_hotkey("F7", type_like_human_and_next)
+    keyboard.add_hotkey("right", next_line)
+    keyboard.add_hotkey("left", prev_line)
+    keyboard.wait()
+
+def start_overlay():
+    global overlay
+    overlay = Overlay()
+    threading.Thread(target=hotkey_listener, daemon=True).start()
+
+# ================= APP START =================
+app = QApplication(sys.argv)
+input_window = TextInputWindow()
+input_window.show()
+sys.exit(app.exec_())
