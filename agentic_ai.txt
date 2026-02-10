@@ -1,0 +1,83 @@
+Slide 1 — Title
+Building My Own Agentic AI Presentation Assistant
+Your Name
+Project Demo
+AI + Automation Concept
+
+Slide 2 — My Goal
+Improve my teaching and content creation workflow
+Reduce manual copy-paste during presentations
+Create a smart assistant that helps me present smoothly
+Apply Agentic AI concepts in a practical project
+
+Slide 3 — The Problem
+Switching between windows interrupts presentation flow
+Manual copying of each line wastes time
+Difficult to manage scripts while recording videos
+Presenter focus gets disturbed
+
+Slide 4 — What I Wanted to Achieve
+Show content on second screen
+Automatically paste text anywhere
+Move through script quickly
+Reduce human effort during presentation
+Create a semi-autonomous assistant
+
+Slide 5 — My Solution
+Built a Python-based overlay teleprompter
+Green text display for visibility
+Hotkeys for automation
+Drag and drop support
+Multi-line input system
+
+Slide 6 — How This Relates to Agentic AI
+System observes user input (keyboard)
+Makes decision (next line selection)
+Performs action (paste / move forward)
+Works toward completing presentation goal
+
+Slide 7 — Key Features of My Tool
+Overlay teleprompter
+Auto paste using F8
+Arrow navigation
+Drag-and-drop text insertion
+Minimize / maximize control
+Second monitor support
+
+Slide 8 — Technologies Used
+Python
+PyQt5
+PyAutoGUI
+Pyperclip
+Keyboard library
+
+Slide 9 — Demo Workflow
+Paste script into startup window
+Overlay appears
+Use hotkeys to paste content
+Automatically move through presentation
+
+Slide 10 — Benefits
+Saves time
+Improves presentation flow
+Reduces distractions
+Increases productivity
+
+Slide 11 — Real-World Applications
+Teaching
+YouTube recording
+Live presentations
+Coding tutorials
+AI workflow automation
+
+Slide 12 — Future Improvements
+Voice command control
+Auto scroll mode
+Next line preview
+AI summarization
+Smart task automation
+
+Slide 13 — Conclusion
+Practical implementation of Agentic AI concept
+Demonstrates automation + decision + action
+Can evolve into a full AI assistant
